@@ -81,9 +81,11 @@ groups:
     - alert: ImagingUserInputCritical
       expr: imaging:is_sequence_running>0 AND on(host)
             imaging:wait:altitude==0 AND on(host)
-            imaging:input:message>0 OR on(host)
-            imaging:input:rotate>0 OR on(host)
-            imaging:input:filter>0
+            (
+              imaging:input:message>0 OR on(host)
+              imaging:input:rotate>0 OR on(host)
+              imaging:input:filter>0
+            )
       for: 5m
       labels:
         severity: critical
@@ -283,14 +285,13 @@ groups:
             ) AND on()
             (
               condition:is_night * on(latitude,longitude)
-              sgn(max without(source,site) (weather_clouds{when="now"}) < 90) * on(latitude,longitude)
-              sgn((timeOfDay_begin_day - time()) / 60 / 60>1.0)
+              sgn(max without(source,site) (weather_clouds{when="now"}) < 90)
             )
       for: 5m
       labels:
         severity: critical
       annotations:
-        message: Scope is connected, at least 1 hour of night is left, it is not overcast, but no sequence is running.
+        message: Scope is connected, there is night left, it is not overcast, but no sequence is running.
 
     - alert: TargetSchedulerStuck
       expr: (
@@ -301,8 +302,7 @@ groups:
             AND on()
             (
               condition:is_night * on(latitude,longitude)
-              sgn(max without(source,site) (weather_clouds{when="now"}) < 90) * on(latitude,longitude)
-              sgn((timeOfDay_begin_day - time()) / 60 / 60>1.0)
+              sgn(max without(source,site) (weather_clouds{when="now"}) < 90)
             )
       for: 15m
       labels:
