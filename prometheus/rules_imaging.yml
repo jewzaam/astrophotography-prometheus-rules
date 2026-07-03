@@ -285,13 +285,14 @@ groups:
             ) AND on()
             (
               condition:is_night * on(latitude,longitude)
-              sgn(max without(source,site) (weather_clouds{when="now"}) < 90)
+              sgn(max without(source,site) (weather_clouds{when="now"}) < 90) * on(latitude,longitude)
+              sgn((timeOfDay_begin_day - time()) / 45 / 60>1.0)
             )
       for: 5m
       labels:
         severity: critical
       annotations:
-        message: Scope is connected, there is night left, it is not overcast, but no sequence is running.
+        message: Scope is connected, at least 45 minutes of night is left, it is not overcast, but no sequence is running.
 
     - alert: TargetSchedulerStuck
       expr: (
