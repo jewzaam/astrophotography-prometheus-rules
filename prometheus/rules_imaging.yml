@@ -148,6 +148,7 @@ groups:
             device:telescope:is_connected>0 AND on(host)
             nina_status{category!~".*Instruction Set.*",item="RunAutofocus"} == 0 AND on(job)
             condition:is_night>0
+            AND on() device:telescope:is_tracking > 0
       for: 120m
       labels:
         severity: critical
@@ -336,6 +337,7 @@ groups:
             max by(host) (nina_status{category!="Camera",category!~".*Instruction Set.*",item=~"Wait.*"}) * on(host)
             max without(item) (nina_status{item=~"DeepSky.*Container"})
             AND on() condition:is_night > 0
+            AND on() device:telescope:is_tracking > 0
       for: 10m
       labels:
         severity: critical
