@@ -36,6 +36,7 @@ groups:
     - alert: ImagingCrashed
       expr: imaging:is_sequence_running>0 AND on(host)
             rate(nina_total[5m])==0
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -45,6 +46,7 @@ groups:
     - alert: ImagingHighErrorRate
       expr: imaging:is_sequence_running>0 AND on(instance,host)
             sum by(instance,host) (rate(nina_error_total{code!="settle"}[10m]))>0
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: warning
@@ -64,6 +66,7 @@ groups:
     - alert: ImagingUserInputWarning
       expr: imaging:is_sequence_running>0 AND on(host)
             imaging:input:message>0
+            AND on() condition:is_night > 0
             # These are noise, contributing to alert fatigue.
             # Filter changes are automated now.  Device issues will trigger.
             # I have a message before PA.  I am at the scope.
@@ -86,6 +89,7 @@ groups:
               imaging:input:rotate>0 OR on(host)
               imaging:input:filter>0
             )
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -94,6 +98,7 @@ groups:
 
     - alert: ImagingPolarAlignmentInputCritical
       expr: imaging:input:polar_alignment>0
+            AND on() condition:is_night > 0
       for: 15m
       labels:
         severity: critical
@@ -207,6 +212,7 @@ groups:
       expr: imaging:was_exposing * on(host)
             nina_status{category!~".*Instruction Set.*",item=~".*(TargetSchedulerContainer|DeepSkyObjectContainer)"} * on(host)
             device:camera:temperature{camera!~".*(MC-S|Mini|Canon|Nikon|Sony).*"} > 5
+            AND on() condition:is_night > 0
       for: 1m
       labels:
         severity: critical
@@ -220,6 +226,7 @@ groups:
             )
             * on(host)
             (guiding:status:is_guiding == bool 0) > 0
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -231,6 +238,7 @@ groups:
               max by(host) (nina_status{category!~".*Instruction Set.*",item=~"Center.*"}))
             * on()
             absent(guiding:status:is_guiding) > 0
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -239,6 +247,7 @@ groups:
 
     - alert: GuidingWithoutImaging
       expr: guiding:status:is_guiding > 0 AND on() absent(imaging:is_exposing)
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -247,6 +256,7 @@ groups:
 
     - alert: GuidingWithoutImaging
       expr: guiding:status:is_guiding > on(host) (imaging:is_exposing + on(host) imaging:is_focusing)
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -265,6 +275,7 @@ groups:
     - alert: ImagingStuck
       expr: ((1 - max by(host) (nina_status{category!~".*Instruction Set.*",category=~"(Focuser|Telescope)",item=~"(RunAutofocus|.*Center.*|.*Slew.*|MeridianFlip)"})) * on(host)
               nina_status{category!~".*Instruction Set.*",item!="TakeExposure",item=~".*Exposure"}) > on(host) nina_status{category!~".*Instruction Set.*",item="TakeExposure"}
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -305,16 +316,26 @@ groups:
               condition:is_night * on(latitude,longitude)
               sgn(max without(source,site) (weather_clouds{when="now"}) < 90)
             )
+            AND on() device:telescope:is_tracking > 0
       for: 15m
       labels:
         severity: critical
       annotations:
         message: Target Scheduler plugin is stuck or waiting (no targets).
 
+    - alert: CoolerPowerHigh
+      expr: alpaca_camera_coolerpower > 85
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        message: Camera cooler power is above 85% on host "{{ .Labels.host }}".  Cooler is near its limit, check ambient temperature, cooling target and fans.
+
     - alert: ExcessiveWait
       expr: device:telescope:is_connected * on(host)
             max by(host) (nina_status{category!="Camera",category!~".*Instruction Set.*",item=~"Wait.*"}) * on(host)
             max without(item) (nina_status{item=~"DeepSky.*Container"})
+            AND on() condition:is_night > 0
       for: 10m
       labels:
         severity: critical
