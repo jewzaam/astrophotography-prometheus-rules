@@ -8,6 +8,7 @@ groups:
     rules:
     - alert: TelescopeMeridianFlipSlow
       expr: nina:meridian_flip:in_progress>0
+            AND on() condition:is_night > 0
       for: 15m
       labels:
         severity: critical
@@ -16,6 +17,7 @@ groups:
 
     - alert: GuidingWithoutTelescope
       expr: guiding:status:is_guiding > on(host) device:telescope:is_connected
+            AND on() condition:is_night > 0
       for: 1m
       labels:
         severity: critical

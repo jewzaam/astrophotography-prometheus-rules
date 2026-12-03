@@ -6,6 +6,7 @@ groups:
       expr: device:telescope:is_connected>0 AND on(host)
             nina_status{category!~".*Instruction Set.*",item="StartGuiding"}>0 AND on(host)
             guiding:status:lost_stars>0
+            AND on() condition:is_night > 0
       for: 2m
       labels:
         severity: critical
@@ -16,6 +17,7 @@ groups:
       expr: device:telescope:is_connected>0 AND on(host)
             imaging:is_exposing>0 AND on(host)
             guiding:status:lost_stars>0
+            AND on() condition:is_night > 0
       for: 10m
       labels:
         severity: warning
@@ -26,6 +28,7 @@ groups:
       expr: device:telescope:was_connected>0 AND on(host)
             imaging:is_exposing>0 AND on(host) 
             absent(guiding:status:is_guiding>0)
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -35,6 +38,7 @@ groups:
     - alert: GuidingStuck
       expr: device:telescope:was_connected>0 AND on(host)
             max without(status) (guiding:status:is_settling>0)
+            AND on() condition:is_night > 0
       for: 5m
       labels:
         severity: critical
@@ -47,6 +51,7 @@ groups:
             device:telescope:is_connected > 0 
             AND on(host) 
             device:telescope:is_tracking == 0
+            AND on() condition:is_night > 0
       labels:
         severity: critical
       annotations:
